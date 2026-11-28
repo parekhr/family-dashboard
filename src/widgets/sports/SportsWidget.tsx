@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ListOrdered, Star } from 'lucide-react'
 import { addDaysISO, getTodayISO } from '../../lib/dates'
 import { useNow } from '../../hooks/useNow'
 import { leagues, type Game, type League, type NflWeek } from './espn'
@@ -9,6 +9,7 @@ import { GameCard } from './GameCard'
 import { SportsBackground } from './SportsBackground'
 import { bandColors } from './bandColors'
 import { FavoriteTeamsModal } from './FavoriteTeamsModal'
+import { StandingsModal } from './StandingsModal'
 import { ScrollArea } from '../../components/ScrollArea'
 
 const leagueKeys = Object.keys(leagues) as League[]
@@ -34,6 +35,7 @@ export function SportsWidget() {
     useNow()   // redraws each minute, so "Today" rolls over at midnight
     const { favorites } = useSports()
     const [favoritesOpen, setFavoritesOpen] = useState(false)
+    const [standingsOpen, setStandingsOpen] = useState(false)
     const [league, setLeague] = useState<League>('nba')
     const [dayOffset, setDayOffset] = useState(0)
     const [nflWeek, setNflWeek] = useState<(NflWeek & { year: number }) | null>(null)   // null = this week
@@ -133,8 +135,17 @@ export function SportsWidget() {
                         <ChevronRight />
                     </button>
                 </div>
+                {/* standings for the league showing, in the spot that was empty */}
+                <button
+                    className="justify-self-end flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-card/55 px-3 font-semibold text-ink hover:bg-card/75 active:bg-card/90"
+                    onClick={() => setStandingsOpen(true)}
+                >
+                    <ListOrdered className="h-4 w-4" />
+                    Standings
+                </button>
             </div>
             </div>
+            {standingsOpen && <StandingsModal league={league} onClose={() => setStandingsOpen(false)} />}
 
             {/* the court or field, with the games on top */}
             <div className="relative flex flex-1 min-h-0 flex-col">

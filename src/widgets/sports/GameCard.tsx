@@ -19,14 +19,21 @@ function formatStart(iso: string, league: League): string {
     return league === 'nfl' ? `${date.toLocaleDateString('en-US', { weekday: 'short' })} ${time}` : time
 }
 
+// The logo, then the name (with the favorite star) and under it the record in small grey
+// parentheses: a side note, so it stays out of the star's and the name's way
 function TeamLabel({ team, favorite }: { team: GameTeam; favorite: boolean }) {
     return (
         <span className="flex min-w-0 items-center gap-2">
             {team.logo
                 ? <img src={team.logo} alt="" className="h-6 w-6 shrink-0 object-contain" />
                 : <span className="h-6 w-6 shrink-0" />}
-            <span className="truncate font-semibold">{team.name}</span>
-            {favorite && <Star className="h-3 w-3 shrink-0 text-amber-500" fill="currentColor" aria-label="Favorite" />}
+            <span className="flex min-w-0 flex-col leading-tight">
+                <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-semibold">{team.name}</span>
+                    {favorite && <Star className="h-3 w-3 shrink-0 text-amber-500" fill="currentColor" aria-label="Favorite" />}
+                </span>
+                {team.record && <span className="text-[11px] font-normal tabular-nums text-muted/80">({team.record})</span>}
+            </span>
         </span>
     )
 }

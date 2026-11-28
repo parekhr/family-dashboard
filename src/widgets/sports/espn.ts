@@ -22,6 +22,7 @@ export type GameTeam = {
     score?: number
     periods: number[]      // points per quarter (plus overtimes), only once the game has started
     winner: boolean
+    record?: string        // overall record, "12-6" (NFL "8-2-1" with a tie); ESPN updates it once a game is final
 }
 
 export type Game = {
@@ -57,7 +58,7 @@ export type TeamInfo = {
 // ---- The parts of ESPN's JSON we read ----
 
 type RawTeam = { id: string; abbreviation: string; shortDisplayName: string; displayName?: string; logo?: string; logos?: { href: string; rel?: string[] }[] }
-type RawCompetitor = { homeAway: 'home' | 'away'; score?: string; winner?: boolean; linescores?: { value: number }[]; team: RawTeam }
+type RawCompetitor = { homeAway: 'home' | 'away'; score?: string; winner?: boolean; linescores?: { value: number }[]; records?: { type: string; summary: string }[]; team: RawTeam }
 type RawEvent = {
     id: string
     date: string
@@ -82,6 +83,7 @@ function toGameTeam(league: League, raw: RawCompetitor, started: boolean): GameT
         score: started && raw.score !== undefined ? Number(raw.score) : undefined,
         periods: started ? (raw.linescores ?? []).map(line => line.value) : [],
         winner: raw.winner === true,
+        record: raw.records?.find(record => record.type === 'total')?.summary,
     }
 }
 
@@ -147,4 +149,74 @@ export async function fetchTeams(league: League): Promise<TeamInfo[]> {
             division: division.name,
         }))
     ))
+}
+
+// ---- Standings ----
+// A separate feed (apis/v2, not apis/site/v2). The NBA comes split East / West; the NFL,
+// with level=3, as AFC / NFC, each split into its four divisions. ESPN doesn't sort the
+// teams, so they're sorted here by playoff seed (for the NFL that's the conference seed,
+// which also puts each division in order: its winner holds a top-4 seed).
+
+export type StandingsRow = {
+    key: string            // 'nba:2', the same key favorites use
+    name: string
+    abbr: string
+    logo?: string
+    seed?: number
+    wins: string
+    losses: string
+    ties?: string          // NFL
+    pct: string            // ".750"
+    gamesBehind?: string   // NBA: "1.5", or "-" for the leader
+    lastTen?: string       // NBA: "7-3" (the NFL feed has no last-ten)
+    division?: string      // NFL: record against its own division, "2-1"
+    streak?: string        // "W1", "L3"
+}
+
+export type StandingsGroup = { name?: string; rows: StandingsRow[] }        // a division (NFL), or the whole conference (NBA)
+export type StandingsConference = { label: string; groups: StandingsGroup[] } // "East" / "AFC"
+
+type RawStat = { type: string; displayValue: string; value?: number }
+type RawStandingsNode = {
+    name: string
+    abbreviation?: string
+    children?: RawStandingsNode[]
+    standings?: { entries: { team: RawTeam; stats: RawStat[] }[] }
+}
+
+function toStandingsRows(league: League, node: RawStandingsNode): StandingsRow[] {
+    const rows = (node.standings?.entries ?? []).map(entry => {
+        const stat = (type: string) => entry.stats.find(s => s.type === type)?.displayValue
+        const seed = entry.stats.find(s => s.type === 'playoffseed')?.value
+        return {
+            key: `${league}:${entry.team.id}`,
+            name: entry.team.shortDisplayName,
+            abbr: entry.team.abbreviation,
+            logo: entry.team.logos?.[0]?.href,
+            seed,
+            wins: stat('wins') ?? '0',
+            losses: stat('losses') ?? '0',
+            ties: league === 'nfl' ? stat('ties') : undefined,
+            pct: stat('winpercent') ?? '',
+            gamesBehind: league === 'nba' ? stat('gamesbehind') : undefined,
+            lastTen: stat('lasttengames'),
+            division: league === 'nfl' ? stat('divisionrecord') : undefined,
+            streak: stat('streak'),
+        }
+    })
+    return rows.sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99))
+}
+
+export async function fetchStandings(league: League): Promise<StandingsConference[]> {
+    const level = league === 'nfl' ? '?level=3' : ''
+    const response = await fetch(`https://site.api.espn.com/apis/v2/sports/${leagues[league].path}/standings${level}`)
+    if (!response.ok) throw new Error(`ESPN standings: ${response.status}`)
+    const raw: { children?: RawStandingsNode[] } = await response.json()
+    return (raw.children ?? []).map(conference => ({
+        // "East" / "West" for the NBA, "AFC" / "NFC" for the NFL
+        label: conference.abbreviation ?? conference.name,
+        groups: conference.children?.length
+            ? conference.children.map(division => ({ name: division.name, rows: toStandingsRows(league, division) }))
+            : [{ rows: toStandingsRows(league, conference) }],
+    }))
 }

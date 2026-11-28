@@ -1194,7 +1194,8 @@ and in what order — a settings change, not a code change or a per-household fo
     done by the clean-up function of one `useEffect`; states map to two-letter codes
     with a lookup in `searchLocations.ts`.
   - **Left out for now**: the "use my location" button (may not work on the tablet),
-    and "Updated N minutes ago" under the place name (the row is tight).
+    and "Updated N minutes ago" under the place name (dropped November 25, 2026, see
+    "Later features").
   - **Saved in Supabase** since stage 3.4 (see "Supabase build stages"). Before that,
     a chosen place reset to the mock household's location on reload. Browser storage (`localStorage`) was considered as
     a stand-in and skipped: it would save per device, not per household, and nothing
@@ -1761,7 +1762,9 @@ Home Care history, the color theme and the location are edited in the app.
 - **Tell the user when a save fails**: today failed writes are only logged; a small
   "Couldn't save" message (or undoing the optimistic change) could come later.
 - **Weather**: tap a day card for NWS's `detailedForecast`; the "use my location"
-  button; "Updated N minutes ago" under the place name.
+  button. *"Updated N minutes ago" was dropped (November 25, 2026): it refreshes every 10
+  minutes and keeps the last good forecast if a fetch fails, so it would nearly always
+  read "just now".*
 - **Sports widget — built November 24, 2026** (`src/widgets/sports/`), a half-width
   widget for the row Home Care left. Chosen over chores, shopping list, dinner plan and
   notes (no daily routines to track, and typing on the tablet is a pain; shopping stays
@@ -1783,6 +1786,22 @@ Home Care history, the color theme and the location are edited in the app.
     + ESPN team id; migration `20261124020000_favorite_teams.sql`), shared through
     `SportsContext`. A small star marks favorites on the cards.
   - New widgets start off (see `resolveWidgets`), so Sports has to be turned on.
+  - **Records and standings — added November 27, 2026.**
+    - **Records**: each team's overall record in small grey parentheses under its name on
+      every card, e.g. "(12-6)". Placement picked from mockups: next to the name it clashed
+      with the favorite star; under it, as a side note, it stays clear. From the scoreboard
+      feed's `competitors[].records` (type "total"), so it changes once a game is final.
+    - **Standings**: a "Standings" button in the date row's empty right end opens a pop-up
+      (`StandingsModal.tsx`) for the league showing, one tab per conference. NBA: rank, W,
+      L, PCT, GB, L10 (last ten games) and Streak (spelled out: ESPN's "STRK" read oddly), with dashed lines under 6th (playoffs) and
+      10th (play-in). NFL: grouped by division, with W, L, T, PCT, DIV (record against its
+      division, in place of L10: ESPN's NFL standings have no last-ten) and Streak. Streaks
+      are green for wins, red for losses. No favorite stars or tints in the standings (removed
+      the same day: every team is listed, so they added nothing).
+    - **Data**: ESPN's standings feed (`apis/v2/.../standings`, `?level=3` for NFL
+      divisions; free, no key, CORS-open like the scoreboard). It isn't sorted, so rows are
+      sorted by playoff seed (the NFL's conference seed also orders each division). Loaded
+      each time the pop-up opens, not polled.
 - **Updates reach tablets on their own — built November 24, 2026.** Pushing to `main`
   deploys on Vercel, but a wall tablet keeps the page it loaded until it reloads (until
   now: the kiosk browser's "Go to Start URL"). Now each build gets an ID (short commit +
