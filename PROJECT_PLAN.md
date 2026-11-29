@@ -1791,7 +1791,7 @@ Home Care history, the color theme and the location are edited in the app.
       every card, e.g. "(12-6)". Placement picked from mockups: next to the name it clashed
       with the favorite star; under it, as a side note, it stays clear. From the scoreboard
       feed's `competitors[].records` (type "total"), so it changes once a game is final.
-    - **Standings**: a "Standings" button in the date row's empty right end opens a pop-up
+    - **Standings**: a standings icon (numbered list) in the header opens a pop-up
       (`StandingsModal.tsx`) for the league showing, one tab per conference. NBA: rank, W,
       L, PCT, GB, L10 (last ten games) and Streak (spelled out: ESPN's "STRK" read oddly), with dashed lines under 6th (playoffs) and
       10th (play-in). NFL: grouped by division, with W, L, T, PCT, DIV (record against its
@@ -1802,6 +1802,15 @@ Home Care history, the color theme and the location are edited in the app.
       divisions; free, no key, CORS-open like the scoreboard). It isn't sorted, so rows are
       sorted by playoff seed (the NFL's conference seed also orders each division). Loaded
       each time the pop-up opens, not polled.
+  - **One-row header — November 29, 2026.** The header was two rows ("SPORTS" with the star
+    and NBA / NFL switch, then Today ‹ day › Standings), so it sat taller than the calendar's
+    one-row header beside it and never looked right, whatever separated the rows (a line, a
+    darker title row: all tried). Now it's built like the calendar's: the NBA / NFL switch
+    on the left, the day or week as the title in the middle (Sports font, "TONIGHT",
+    "MON, NOV 30", "WEEK 13" with its dates under it) between its arrows, and plain icons
+    on the right for favorite teams (star) and standings. "SPORTS" is gone (the logos and
+    scores say what it is). "Today" sits beside the icons and is always there, like the
+    calendar's (it first showed only once you'd moved off today, but then it looked missing).
 - **Updates reach tablets on their own — built November 24, 2026.** Pushing to `main`
   deploys on Vercel, but a wall tablet keeps the page it loaded until it reloads (until
   now: the kiosk browser's "Go to Start URL"). Now each build gets an ID (short commit +

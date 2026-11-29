@@ -6,3 +6,4 @@ export const bandColors: Record<League, string> = {
     nba: '#dfc39b',   // wood
     nfl: '#b3d2a2',   // grass, lighter than the field so the band and field read apart
 }
+

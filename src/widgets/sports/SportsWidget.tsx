@@ -77,18 +77,16 @@ export function SportsWidget() {
 
     return (
         <div className="flex flex-1 min-h-0 flex-col overflow-hidden rounded-3xl text-ink">
-            {/* Header band, like the calendar's: a solid strip across the top in the league's
-                colour (wood for the NBA, grass for the NFL); the court or field only starts below */}
-            <div className="flex shrink-0 flex-col gap-1 px-3 pb-1.5 pt-2.5 transition-colors duration-300" style={{ backgroundColor: bandColors[league] }}>
-            <div className="flex items-center justify-between">
-                <h2 className="pl-1 font-sports text-[30px] leading-none tracking-wide">Sports</h2>
-                <div className="flex items-center gap-1">
-                {/* favorite teams: same plain style as the arrows (no circle at rest) */}
-                <button className={arrowClass} aria-label="Favorite teams" onClick={() => setFavoritesOpen(true)}>
-                    <Star />
-                </button>
+            {/* Header band, built like the calendar's: one row in the league's colour (wood for
+                the NBA, grass for the NFL), with the league switch on the left, the day or week
+                as the title in the middle between its arrows, and the actions on the right. The
+                court or field only starts below. */}
+            <div
+                className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3 py-2 transition-colors duration-300"
+                style={{ backgroundColor: bandColors[league] }}
+            >
                 {/* league tabs, styled like the weather's Hourly / Weekly switch */}
-                <div className="relative grid h-9 w-[160px] shrink-0 grid-cols-2 rounded-full bg-black/10 p-1">
+                <div className="relative grid h-9 w-[140px] shrink-0 grid-cols-2 justify-self-start rounded-full bg-black/10 p-1">
                     <div className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary transition-transform duration-200 ${league === 'nfl' ? 'translate-x-full' : ''}`} />
                     {leagueKeys.map(key => (
                         <button
@@ -100,20 +98,10 @@ export function SportsWidget() {
                         </button>
                     ))}
                 </div>
-                </div>
-            </div>
-            {favoritesOpen && <FavoriteTeamsModal onClose={() => setFavoritesOpen(false)} />}
 
-            {/* Same layout as the calendar's header: Today on the left, always there; the
-                arrows hug a fixed-width date in the middle so they don't shift as it changes */}
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center">
-                <button
-                    className="justify-self-start h-9 cursor-pointer rounded-lg px-2 font-semibold text-ink hover:bg-black/5 active:bg-black/10"
-                    onClick={() => league === 'nba' ? setDayOffset(0) : setNflWeek(null)}
-                >
-                    Today
-                </button>
-                <div className="flex items-center gap-2">
+                {/* the day (NBA) or week (NFL) is the title, like the calendar's month; the arrows
+                    hug a fixed-width label so they don't shift as it changes */}
+                <div className="flex items-center gap-1">
                     <button
                         className={arrowClass}
                         aria-label={league === 'nba' ? 'Previous day' : 'Previous week'}
@@ -122,9 +110,9 @@ export function SportsWidget() {
                     >
                         <ChevronLeft />
                     </button>
-                    <div className="flex w-[130px] flex-col items-center leading-tight">
-                        <span className="truncate text-base font-bold">{label}</span>
-                        {league === 'nfl' && currentWeek?.detail && <span className="text-xs font-semibold text-ink/60">{currentWeek.detail}</span>}
+                    <div className="flex w-[160px] flex-col items-center leading-none">
+                        <h2 className="max-w-full truncate font-sports text-[28px] tracking-wide">{label}</h2>
+                        {league === 'nfl' && currentWeek?.detail && <span className="mt-0.5 text-xs font-semibold text-ink/60">{currentWeek.detail}</span>}
                     </div>
                     <button
                         className={arrowClass}
@@ -135,16 +123,25 @@ export function SportsWidget() {
                         <ChevronRight />
                     </button>
                 </div>
-                {/* standings for the league showing, in the spot that was empty */}
-                <button
-                    className="justify-self-end flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-card/55 px-3 font-semibold text-ink hover:bg-card/75 active:bg-card/90"
-                    onClick={() => setStandingsOpen(true)}
-                >
-                    <ListOrdered className="h-4 w-4" />
-                    Standings
-                </button>
+
+                <div className="flex items-center gap-0.5 justify-self-end">
+                    {/* back to today (NBA) or this week (NFL); always there, like the calendar's Today */}
+                    <button
+                        className="h-9 cursor-pointer rounded-lg px-2 text-sm font-semibold text-ink hover:bg-black/5 active:bg-black/10"
+                        onClick={() => league === 'nba' ? setDayOffset(0) : setNflWeek(null)}
+                    >
+                        Today
+                    </button>
+                    {/* favorite teams and standings: plain icons like the arrows (no circle at rest) */}
+                    <button className={arrowClass} aria-label="Favorite teams" title="Favorite teams" onClick={() => setFavoritesOpen(true)}>
+                        <Star />
+                    </button>
+                    <button className={arrowClass} aria-label="Standings" title="Standings" onClick={() => setStandingsOpen(true)}>
+                        <ListOrdered />
+                    </button>
+                </div>
             </div>
-            </div>
+            {favoritesOpen && <FavoriteTeamsModal onClose={() => setFavoritesOpen(false)} />}
             {standingsOpen && <StandingsModal league={league} onClose={() => setStandingsOpen(false)} />}
 
             {/* the court or field, with the games on top */}
