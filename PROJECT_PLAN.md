@@ -1829,8 +1829,8 @@ Home Care history, the color theme and the location are edited in the app.
   deploys on Vercel, but a wall tablet keeps the page it loaded until it reloads (until
   now: the kiosk browser's "Go to Start URL"). Now each build gets an ID (short commit +
   build time; `vite.config.ts` bakes it in as `__BUILD_ID__` and writes
-  `dist/version.json`). `useAutoReload` (in `App`) fetches `version.json` every 15
-  minutes and, when the live ID differs, reloads once the screen has been untouched for
+  `dist/version.json`). `useAutoReload` (in `App`) fetches `version.json` every 2
+  minutes (was 15; a push now reaches the tablet in about 5) and, when the live ID differs, reloads once the screen has been untouched for
   3 minutes; it also reloads nightly around 3 AM (backup for a missed check, and a fresh
   start). Off in `npm run dev`. Settings shows "Last updated:" and the commit
   at the bottom, to check a tablet picked up an update. The date is relative on the

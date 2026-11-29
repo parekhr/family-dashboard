@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 
-const CHECK_EVERY_MS = 15 * 60_000     // how often to ask whether a new version is live
+const CHECK_EVERY_MS = 2 * 60_000      // how often to ask whether a new version is live
 const IDLE_BEFORE_RELOAD_MS = 3 * 60_000   // never reload while someone's using the screen
 const NIGHTLY_HOUR = 3                 // and reload once a night anyway, around 3 AM
 
 // Keeps a wall tablet on the latest version without anyone touching it.
-// - Every 15 minutes it fetches /version.json (written by each build, see vite.config.ts).
+// - Every 2 minutes it fetches /version.json (written by each build, see vite.config.ts).
 //   If the live build ID differs from the one this page was built with, an update has
 //   been deployed.
 // - Once a night (3 AM) it also reloads whether or not there's an update: a backup for a
