@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { ScrollArea } from '../../components/ScrollArea'
+import { ArrowLeft } from 'lucide-react'
 import { closeButtonClass, tabClass } from '../../components/styles'
-import { fetchStandings, leagues, type League, type StandingsConference, type StandingsRow } from './espn'
+import { TeamScheduleView } from './TeamScheduleView'
+import { useCachedFetch } from './useCachedFetch'
+import { fetchStandings, leagues, type League, type StandingsRow } from './espn'
 
 type StandingsModalProps = {
     league: League
@@ -18,24 +21,17 @@ const NBA_CUTOFFS = [6, 10]
 const nbaColumns = 'grid-cols-[20px_26px_120px_repeat(6,minmax(0,1fr))]'
 const nflColumns = 'grid-cols-[26px_120px_repeat(6,minmax(0,1fr))]'
 
-type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; conferences: StandingsConference[] }
-
-// The league showing in the widget, one conference per tab. Loaded fresh each time it
-// opens (standings only change when a game ends, and it's opened now and then), not polled.
+// The league showing in the widget, one conference per tab. Loaded when it opens and
+// remembered for 10 minutes (useCachedFetch: standings only change when a game ends), not polled.
 // No favorite stars or tints here: every team is on the list, so they'd add nothing.
+// Tapping a team's name swaps the pop-up to that team's remaining games (TeamScheduleView);
+// its back arrow returns to the same conference tab.
 export function StandingsModal({ league, onClose }: StandingsModalProps) {
-    const [load, setLoad] = useState<Load>({ status: 'loading' })
+    const load = useCachedFetch(`standings:${league}`, () => fetchStandings(league))
     const [tab, setTab] = useState(0)
+    const [team, setTeam] = useState<StandingsRow | null>(null)   // whose schedule is open
 
-    useEffect(() => {
-        let ignore = false
-        fetchStandings(league)
-            .then(conferences => { if (!ignore) setLoad({ status: 'ready', conferences }) })
-            .catch(error => { console.error(error); if (!ignore) setLoad({ status: 'error' }) })
-        return () => { ignore = true }
-    }, [league])
-
-    const conferences = load.status === 'ready' ? load.conferences : []
+    const conferences = load.status === 'ready' ? load.data : []
     const conference = conferences[tab]
     const nba = league === 'nba'
     const columns = nba ? nbaColumns : nflColumns
@@ -70,7 +66,13 @@ export function StandingsModal({ league, onClose }: StandingsModalProps) {
             >
                 {nba && <span className="pl-1 text-xs tabular-nums text-muted">{team.seed ?? index + 1}</span>}
                 {team.logo ? <img src={team.logo} alt="" className="h-6 w-6 object-contain" /> : <span />}
-                <span className="truncate font-semibold">{team.name}</span>
+                {/* the name opens the team's schedule (the only way to it) */}
+                <button
+                    className="min-w-0 cursor-pointer truncate text-left font-semibold hover:underline"
+                    onClick={() => setTeam(team)}
+                >
+                    {team.name}
+                </button>
                 <span className={cell}>{team.wins}</span>
                 <span className={cell}>{team.losses}</span>
                 {!nba && <span className={cell}>{team.ties}</span>}
@@ -79,6 +81,26 @@ export function StandingsModal({ league, onClose }: StandingsModalProps) {
                 {nba && <span className={cell}>{team.lastTen}</span>}
                 <span className={`${cell} font-semibold ${streakColor}`}>{team.streak}</span>
             </div>
+        )
+    }
+
+    // A team's schedule takes over the pop-up, the same size, with a back arrow
+    if (team) {
+        return (
+            <Modal onClose={onClose} className="flex w-[520px] flex-col">
+                <div className="flex items-center gap-2">
+                    <button className={closeButtonClass} aria-label="Back to standings" onClick={() => setTeam(null)}>
+                        <ArrowLeft size={20} />
+                    </button>
+                    {team.logo && <img src={team.logo} alt="" className="ml-1 h-9 w-9 object-contain" />}
+                    <h3 className="min-w-0 flex-1 truncate font-sports text-[28px] leading-none tracking-wide">{team.name}</h3>
+                    <button className={closeButtonClass} aria-label="Close" onClick={onClose}>✕</button>
+                </div>
+                {/* as tall as the tabs plus the standings list, so going back and forth doesn't resize it */}
+                <ScrollArea className="mt-4 h-[556px] pr-1">
+                    <TeamScheduleView league={league} teamKey={team.key} />
+                </ScrollArea>
+            </Modal>
         )
     }
 
@@ -101,7 +123,7 @@ export function StandingsModal({ league, onClose }: StandingsModalProps) {
 
             {/* fixed height, so switching conferences doesn't resize the pop-up */}
             <ScrollArea className="mt-3 h-[500px] pr-1">
-                {load.status === 'loading' && <p className="py-6 text-center text-sm font-semibold text-muted">Loading standings…</p>}
+                {load.status === 'loading' && load.slow && <p className="py-6 text-center text-sm font-semibold text-muted">Loading standings…</p>}
                 {load.status === 'error' && <p className="py-6 text-center text-sm font-semibold text-muted">Standings unavailable right now</p>}
                 {conference?.groups.map((group, g) => (
                     <div key={group.name ?? g} className={g > 0 ? 'mt-4' : ''}>

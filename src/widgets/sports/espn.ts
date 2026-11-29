@@ -220,3 +220,65 @@ export async function fetchStandings(league: League): Promise<StandingsConferenc
             : [{ rows: toStandingsRows(league, conference) }],
     }))
 }
+
+// ---- One team's schedule ----
+// apis/site/v2/.../teams/{id}/schedule: the team's whole regular season. Only games not
+// played yet are kept (a live game stays until it's final). TV is national channels only
+// (market "National"); local ones like a team's regional network are left out.
+
+export type ScheduledGame = {
+    id: string
+    start: string           // ISO date-time
+    timeSet: boolean        // false = ESPN has the date but not the time yet ("TBD")
+    home: boolean           // true = this team is at home ("vs"), false = away ("@")
+    opponent: { name: string; abbr: string; logo?: string }
+    tv?: string             // national channels, "ESPN" or "ESPN, ABC"
+    week?: number           // NFL
+}
+
+export type TeamSchedule = { games: ScheduledGame[]; byeWeek?: number }
+
+type RawScheduleEvent = {
+    id: string
+    date: string
+    week?: { number: number }
+    competitions: {
+        timeValid?: boolean
+        status: { type: { state: 'pre' | 'in' | 'post' } }
+        broadcasts?: { market?: { type?: string }; media?: { shortName?: string } }[]
+        competitors: { homeAway: 'home' | 'away'; team: RawTeam }[]
+    }[]
+}
+
+export async function fetchTeamSchedule(league: League, teamKey: string): Promise<TeamSchedule> {
+    const teamId = teamKey.split(':')[1]
+    const response = await fetch(`${BASE}/${leagues[league].path}/teams/${teamId}/schedule`)
+    if (!response.ok) throw new Error(`ESPN schedule: ${response.status}`)
+    const raw: { events?: RawScheduleEvent[]; byeWeek?: number } = await response.json()
+
+    const games = (raw.events ?? []).flatMap((event): ScheduledGame[] => {
+        const competition = event.competitions[0]
+        if (!competition || competition.status.type.state === 'post') return []
+        const us = competition.competitors.find(c => c.team.id === teamId)
+        const them = competition.competitors.find(c => c.team.id !== teamId)
+        if (!us || !them) return []
+        const national = (competition.broadcasts ?? [])
+            .filter(b => b.market?.type === 'National' && b.media?.shortName)
+            .map(b => b.media!.shortName!)
+        return [{
+            id: event.id,
+            start: event.date,
+            timeSet: competition.timeValid !== false,
+            home: us.homeAway === 'home',
+            opponent: {
+                name: them.team.shortDisplayName,
+                abbr: them.team.abbreviation,
+                logo: them.team.logos?.[0]?.href ?? them.team.logo,
+            },
+            tv: national.length ? [...new Set(national)].join(', ') : undefined,
+            week: event.week?.number,
+        }]
+    })
+    games.sort((a, b) => a.start.localeCompare(b.start))
+    return { games, byeWeek: raw.byeWeek }
+}

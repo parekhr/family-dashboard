@@ -1802,6 +1802,20 @@ Home Care history, the color theme and the location are edited in the app.
       divisions; free, no key, CORS-open like the scoreboard). It isn't sorted, so rows are
       sorted by playoff seed (the NFL's conference seed also orders each division). Loaded
       each time the pop-up opens, not polled.
+  - **Team schedule — November 29, 2026.** Tapping a team's name in the standings (the
+    only way in) swaps the pop-up to that team's remaining games, same size, with a back
+    arrow to the same conference tab (`TeamScheduleView.tsx`). Only games not played yet,
+    no stats (a first mockup had the last 5 and stat chips; cut as noise). Each row: date
+    ("Tonight" / "Today" for today; NFL adds "Week 13" under it), vs / @, opponent logo and
+    name, national TV, start time ("TBD" until ESPN sets it). TV sits to the left of the
+    time, so the times stay in one column at the right edge. NFL byes still ahead get a
+    "Bye" row. Data: `teams/{id}/schedule` (free, no key, CORS-open); TV is filtered to
+    broadcasts whose market is "National" (local channels like a team's regional network
+    are left out). Loaded when opened.
+  - **No "Loading…" flash** (same day): the standings and schedules go through
+    `useCachedFetch`, which remembers each answer for 10 minutes in memory (reopening shows
+    it on the first draw, no request) and only says "Loading…" if a first load takes over
+    half a second; a normal one leaves the space empty for a moment instead of blinking.
   - **One-row header — November 29, 2026.** The header was two rows ("SPORTS" with the star
     and NBA / NFL switch, then Today ‹ day › Standings), so it sat taller than the calendar's
     one-row header beside it and never looked right, whatever separated the rows (a line, a
