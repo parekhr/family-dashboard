@@ -122,14 +122,27 @@ weather API. This plan describes turning that design into an actual running app.
     as janky: two kinds of information in one box, a shape that changed with what was
     active, and text too small for a row that short.
     - It shows the **single most serious** active alert: the alert's `event` as the
-      title, and a timing line under it (see "The timing line" below). A **"+1"** chip
-      shows when more are active. On a calm day there is no banner.
+      title, and a timing line under it (see "The timing line" below). When more are
+      active, the last line says so ("Tap for all 2 alerts"). On a calm day there is no banner.
     - **Built.** It is a button, 260px wide, **centered on the widget** (absolutely
       positioned in the top row, not spaced between the Now card and the switch). That
       puts it on the same center line as the household name above and the page dots
-      below; the gaps to its two neighbors are uneven, which was accepted. The count
-      chip is pinned to the banner's right edge, outside the text's flow, so the title
-      stays centered whether or not the chip shows.
+      below; the gaps to its two neighbors are uneven, which was accepted.
+    - **Looks tappable.** It used to read as a plain label. It is now raised like the
+      pop-up buttons (`raisedEdgeClass`: the bottom edge, pressing down on tap), with a
+      warning sign on the left and a small "Tap for details" as a third row under the
+      timing line (it replaced a ›, which the user preferred as words; at the timing
+      line's right end it didn't line up with the old "+1" chip). Picked from four renders
+      (nudging arrow, glint, pulsing dot, breathing outline): the pulsing dot, with D's
+      warning sign in place of the dot. The pulse (a soft ring growing out of the sign)
+      was then dropped once "Tap for details" made it clear the alert is tappable; the
+      sign is still. The text is
+      centered, in three rows (title, timing, "Tap for details"). With more than one
+      alert the last row says "Tap for all 2 alerts" instead; this replaced the "+1"
+      chip, so the title gets the full width. The sign and the text are centered together as one group,
+      so the sign sits right beside the text (when only the text was centered, the sign
+      sat off at the left edge with a gap). "Tap for details" is bold, in the alert's
+      own colour mixed 35% with black, so it stands out on every severity.
     - **Color by severity** (built): Extreme `#F4B0A8` (red), Severe `#F8CC9C`
       (orange), Moderate `#FBEBA5` (yellow), Minor `#CFE2F3` (blue), Unknown `#E4E1DB`
       (grey). They live in `severityColors` in `alertColors.ts`, shared by the banner

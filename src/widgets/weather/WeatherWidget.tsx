@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Droplet, MapPin, Snowflake } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Droplet, MapPin, Snowflake, TriangleAlert } from 'lucide-react'
 import { useWeatherData } from './useWeatherData'
 import { getWeatherIcon } from './weatherIcons'
 import { useEffect, useState } from 'react'
@@ -6,6 +6,7 @@ import { useNow } from '../../hooks/useNow'
 import { AlertsModal } from './AlertsModal'
 import { getAlertTiming, isAlertActive } from './alertTiming'
 import { severityColors } from './alertColors'
+import { raisedEdgeClass } from '../../components/styles'
 import { getBackgroundKind, WeatherBackground } from './WeatherBackground'
 import { useHouseholdData, type Location } from '../../hooks/useHouseholdData'
 import { LocationPicker } from './LocationPicker'
@@ -113,7 +114,6 @@ export function WeatherWidget() {
     const precipSoon = weather.hours[0].rainChance >= 30 || weather.hours[1].rainChance >= 30
     const activeAlerts = weather.alerts.filter(alert => isAlertActive(alert, now))
     const topAlert = activeAlerts[0]
-    const extraAlerts = activeAlerts.length - 1
 
     // bigger icons and temperatures in the tall layout, where the cards have the room
     const cardIconClass = tall ? 'h-12 w-12' : 'h-8 w-8'
@@ -221,20 +221,24 @@ export function WeatherWidget() {
                 </div>
                 {/* alert */}
                 {topAlert && (
+                    // raised like the pop-up buttons, with a warning sign and "Tap for details", so it
+                    // reads as something to tap rather than a label
                     <button
-                        className="absolute left-1/2 flex h-full w-[260px] -translate-x-1/2 cursor-pointer items-center justify-center rounded-2xl transition px-3 hover:brightness-95 gap-2"
+                        className={`absolute left-1/2 flex h-full w-[260px] -translate-x-1/2 items-center justify-center gap-2 rounded-2xl px-3 hover:brightness-95 ${raisedEdgeClass}`}
                         style={{ backgroundColor: `color-mix(in srgb, ${severityColors[topAlert.severity]} 75%, white)` }}
                         onClick={() => setShowAlertsModal(true)}
                     >
-                        <div className="flex flex-col">
-                            <span className="text-sm font-bold leading-tight truncate">{topAlert.title}</span>
-                            <span className="text-xs font-semibold leading-tight text-muted">{getAlertTiming(topAlert, now)}</span>
-                        </div>
-                        {extraAlerts > 0 && (
-                            <span className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/10 px-3 py-0.5 text-xs font-bold tabular-nums">
-                                +{extraAlerts}
+                        <TriangleAlert className="h-5 w-5 shrink-0 text-ink/70" />
+                        <div className="flex min-w-0 flex-col items-center text-center">
+                            {/* the sign and these lines are centered together as one group, so the sign hugs
+                                the text: title, timing, then "Tap for details" ("Tap for all 2 alerts" when there
+                                are more) in a darker shade of the alert colour so it stands out */}
+                            <span className="max-w-full truncate text-sm font-bold leading-tight">{topAlert.title}</span>
+                            <span className="max-w-full truncate text-xs font-semibold leading-tight text-muted">{getAlertTiming(topAlert, now)}</span>
+                            <span className="text-[11px] font-bold leading-tight" style={{ color: `color-mix(in srgb, ${severityColors[topAlert.severity]} 35%, black)` }}>
+                                {activeAlerts.length > 1 ? `Tap for all ${activeAlerts.length} alerts` : 'Tap for details'}
                             </span>
-                        )}
+                        </div>
                     </button>
                 )}
                 {/* alerts modal */}

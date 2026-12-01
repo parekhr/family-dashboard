@@ -35,6 +35,10 @@ export const raisedNeutralClass = `${raised} border-edge-soft bg-muted/15 font-m
 
 // A theme-tinted button: stands out from the cream and grey more than the grey button,
 // without being the main action (the bell's ✓ and "Set up reminders")
+// A button that brings its own colour (the weather alert, coloured by severity): just
+// the raised edge and press
+export const raisedEdgeClass = `${raised} border-edge-soft`
+
 export const raisedTintClass = `${raised} border-edge-soft bg-primary/15 font-semibold text-primary hover:bg-primary/25`
 
 export const closeButtonClass = `flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg ${raisedNeutralClass}`
