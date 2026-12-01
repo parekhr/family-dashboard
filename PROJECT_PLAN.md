@@ -1838,6 +1838,9 @@ Home Care history, the color theme and the location are edited in the app.
     on the right for favorite teams (star) and standings. "SPORTS" is gone (the logos and
     scores say what it is). "Today" sits beside the icons and is always there, like the
     calendar's (it first showed only once you'd moved off today, but then it looked missing).
+    On the NFL tab it says "This week" instead, since the NFL steps by week. It's kept on
+    one line (`whitespace-nowrap`; it first wrapped to two), and the title between the
+    arrows was narrowed from 160px to 150px to leave the right side room for it.
 - **Updates reach tablets on their own — built November 24, 2026.** Pushing to `main`
   deploys on Vercel, but a wall tablet keeps the page it loaded until it reloads (until
   now: the kiosk browser's "Go to Start URL"). Now each build gets an ID (short commit +

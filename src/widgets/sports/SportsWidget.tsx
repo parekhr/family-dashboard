@@ -110,7 +110,7 @@ export function SportsWidget() {
                     >
                         <ChevronLeft />
                     </button>
-                    <div className="flex w-[160px] flex-col items-center leading-none">
+                    <div className="flex w-[150px] flex-col items-center leading-none">
                         <h2 className="max-w-full truncate font-sports text-[28px] tracking-wide">{label}</h2>
                         {league === 'nfl' && currentWeek?.detail && <span className="mt-0.5 text-xs font-semibold text-ink/60">{currentWeek.detail}</span>}
                     </div>
@@ -127,10 +127,10 @@ export function SportsWidget() {
                 <div className="flex items-center gap-0.5 justify-self-end">
                     {/* back to today (NBA) or this week (NFL); always there, like the calendar's Today */}
                     <button
-                        className="h-9 cursor-pointer rounded-lg px-2 text-sm font-semibold text-ink hover:bg-black/5 active:bg-black/10"
+                        className="h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-ink hover:bg-black/5 active:bg-black/10"
                         onClick={() => league === 'nba' ? setDayOffset(0) : setNflWeek(null)}
                     >
-                        Today
+                        {league === 'nba' ? 'Today' : 'This week'}
                     </button>
                     {/* favorite teams and standings: plain icons like the arrows (no circle at rest) */}
                     <button className={arrowClass} aria-label="Favorite teams" title="Favorite teams" onClick={() => setFavoritesOpen(true)}>
