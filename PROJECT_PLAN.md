@@ -1841,6 +1841,11 @@ Home Care history, the color theme and the location are edited in the app.
     On the NFL tab it says "This week" instead, since the NFL steps by week. It's kept on
     one line (`whitespace-nowrap`; it first wrapped to two), and the title between the
     arrows was narrowed from 160px to 150px to leave the right side room for it.
+  - **Today / This week look like buttons** (the sports header and the calendar's): as
+    plain text they read as labels. Both now use `headerButtonClass` (`styles.ts`): a
+    thin outline (`border-black/15`) and a light white wash, quieter than the raised
+    pop-up buttons. The icon buttons and arrows stay plain for now; giving the icons the
+    same outline was rendered too, and it crowds the sports header's right side.
 - **Updates reach tablets on their own — built November 24, 2026.** Pushing to `main`
   deploys on Vercel, but a wall tablet keeps the page it loaded until it reloads (until
   now: the kiosk browser's "Go to Start URL"). Now each build gets an ID (short commit +

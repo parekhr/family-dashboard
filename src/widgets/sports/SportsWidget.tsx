@@ -11,6 +11,7 @@ import { bandColors } from './bandColors'
 import { FavoriteTeamsModal } from './FavoriteTeamsModal'
 import { StandingsModal } from './StandingsModal'
 import { ScrollArea } from '../../components/ScrollArea'
+import { headerButtonClass } from '../../components/styles'
 
 const leagueKeys = Object.keys(leagues) as League[]
 // the calendar's month arrows: no circle at rest, a soft one only on hover / press
@@ -127,7 +128,7 @@ export function SportsWidget() {
                 <div className="flex items-center gap-0.5 justify-self-end">
                     {/* back to today (NBA) or this week (NFL); always there, like the calendar's Today */}
                     <button
-                        className="h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-ink hover:bg-black/5 active:bg-black/10"
+                        className={`h-9 shrink-0 px-2 text-sm ${headerButtonClass}`}
                         onClick={() => league === 'nba' ? setDayOffset(0) : setNflWeek(null)}
                     >
                         {league === 'nba' ? 'Today' : 'This week'}

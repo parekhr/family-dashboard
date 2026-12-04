@@ -35,6 +35,11 @@ export const raisedNeutralClass = `${raised} border-edge-soft bg-muted/15 font-m
 
 // A theme-tinted button: stands out from the cream and grey more than the grey button,
 // without being the main action (the bell's ✓ and "Set up reminders")
+// A text button in a widget's coloured header band (the calendar's and sports' Today /
+// This week): a thin outline and a light wash, so it reads as a button rather than a
+// label, but quieter than the raised pop-up buttons. Size it where it's used.
+export const headerButtonClass = 'cursor-pointer whitespace-nowrap rounded-lg border border-black/15 bg-white/30 font-semibold text-ink hover:bg-white/45 active:bg-white/60'
+
 // A button that brings its own colour (the weather alert, coloured by severity): just
 // the raised edge and press
 export const raisedEdgeClass = `${raised} border-edge-soft`
