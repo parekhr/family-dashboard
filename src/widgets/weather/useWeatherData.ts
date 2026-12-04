@@ -4,6 +4,7 @@ import alertsMock from './mock/alertsSevere.json'
 import { useEffect, useState } from 'react'
 import { type Location } from '../../hooks/useHouseholdData'
 import { getTodayISO, toISO } from '../../lib/dates'
+import { precipNext24Hours, type GridData, type PrecipAmount } from './precipAmount'
 
 type ForecastResponse = typeof forecastMock
 type HourlyResponse = typeof hourlyMock
@@ -25,7 +26,6 @@ export type CurrentWeather = {
     isDaytime: boolean
     feelsLike: number
     windSpeed: number        // mph
-    windDirection: string    // "NE"
     humidity?: number        // %
 }
 
@@ -61,6 +61,7 @@ export type WeatherData = {
     days: DayForecast[]
     hours: HourForecast[]
     alerts: WeatherAlert[]
+    precip?: PrecipAmount   // snow or rain expected in the next 24 hours, if there's a real amount
 }
 
 const severityRank = {
@@ -88,13 +89,16 @@ async function fetchWeather(latitude: number, longitude: number) {
     const point = `${latitude},${longitude}`
     const points = await fetchJson(`https://api.weather.gov/points/${point}`)
 
-    const [forecast, forecastHourly, alerts] = await Promise.all([
+    // the gridpoint data is only for the snow / rain amounts, so if it fails the rest of
+    // the weather still shows, just without an amount
+    const [forecast, forecastHourly, alerts, grid] = await Promise.all([
         fetchJson(points.properties.forecast),
         fetchJson(points.properties.forecastHourly),
         fetchJson(`https://api.weather.gov/alerts/active?point=${point}`),
+        fetchJson(points.properties.forecastGridData).catch(() => undefined) as Promise<GridData | undefined>,
     ])
 
-    return { forecast, forecastHourly, alerts }
+    return { forecast, forecastHourly, alerts, grid }
 }
 
 // Around 6 PM NWS drops today's daytime period ("This Afternoon") from its forecast, so
@@ -134,7 +138,7 @@ function getFeelsLike(temperature: number, windSpeed: number, humidity: number |
     return temperature
 }
 
-function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResponse, alerts: AlertsResponse, place: string): WeatherData {
+function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResponse, alerts: AlertsResponse, grid: GridData | undefined, place: string): WeatherData {
     const isToday = (time: string) => toISO(new Date(time)) === getTodayISO()
     // NWS updates the hourly forecast about once an hour and caches it, so the first
     // periods can already be over (the 10 AM period at 11:08); skip those
@@ -156,7 +160,6 @@ function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResp
             isDaytime: now.isDaytime,
             feelsLike: getFeelsLike(now.temperature, windSpeed, humidity),
             windSpeed,
-            windDirection: now.windDirection,
             humidity,
         },
         days: periods.filter(period => period.isDaytime).map((period) => {
@@ -195,6 +198,7 @@ function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResp
                 instruction: feature.properties.instruction ?? undefined,
             }
         }).sort((a, b) => severityRank[b.severity] - severityRank[a.severity]),
+        precip: precipNext24Hours(grid, new Date()),
     }
 }
 
@@ -207,7 +211,7 @@ export function useWeatherData(location: Location | undefined): WeatherState {
 
         function load() {
             fetchWeather(latitude, longitude)
-                .then(raw => setState({ status: 'ready', data: buildWeatherData(raw.forecast, raw.forecastHourly, raw.alerts, `${latitude},${longitude}`) }))
+                .then(raw => setState({ status: 'ready', data: buildWeatherData(raw.forecast, raw.forecastHourly, raw.alerts, raw.grid, `${latitude},${longitude}`) }))
                 .catch(() => setState(previous => previous.status === 'ready' ? previous : { status: 'error' }))
         }
 

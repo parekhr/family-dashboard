@@ -12,6 +12,7 @@ import { useHouseholdData, type Location } from '../../hooks/useHouseholdData'
 import { LocationPicker } from './LocationPicker'
 import { supabase } from '../../lib/supabaseClient'
 import { nextSunEvent } from '../../lib/sunTimes'
+import { formatAmount } from './precipAmount'
 
 const timeOfDayTints = {
     Morning: '#FCE4A0',
@@ -128,10 +129,10 @@ export function WeatherWidget() {
     const activeAlerts = weather.alerts.filter(alert => isAlertActive(alert, now))
     const topAlert = activeAlerts[0]
     const sun = location ? nextSunEvent(now, location.latitude, location.longitude) : undefined
-    const { feelsLike, windSpeed, windDirection, humidity } = weather.current
+    const { feelsLike, windSpeed, humidity } = weather.current
     const stats = [
         { label: 'Feels like', value: `${feelsLike}°` },
-        { label: 'Wind', value: windSpeed === 0 ? 'Calm' : `${windSpeed} mph ${windDirection}` },
+        { label: 'Wind', value: windSpeed === 0 ? 'Calm' : `${windSpeed} mph` },
         { label: 'Humidity', value: humidity !== undefined ? `${Math.round(humidity)}%` : '–' },
         { label: sun?.kind ?? 'Sunset', value: sun ? sun.time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '–' },
     ]
@@ -204,7 +205,16 @@ export function WeatherWidget() {
                             <span className="text-sm font-semibold text-muted">
                                 {weather.current.high !== undefined && `H ${weather.current.high}°  `}L {weather.current.low}°
                             </span>
-                            {precipSoon && (
+                            {/* how much snow or rain is coming, when there's a real amount; otherwise a
+                                heads-up when some is about to start */}
+                            {weather.precip ? (
+                                <span className="flex max-w-full items-center gap-1 text-sm font-semibold text-sky-600">
+                                    {weather.precip.kind === 'snow'
+                                        ? <Snowflake className="h-3.5 w-3.5 shrink-0" />
+                                        : <Droplet className="h-3.5 w-3.5 shrink-0" fill="currentColor" />}
+                                    <span className="truncate"><span className="text-base font-bold">{formatAmount(weather.precip)}</span> next 24 hrs</span>
+                                </span>
+                            ) : precipSoon && (
                                 <span className="flex max-w-full items-center gap-1 text-sm font-bold text-sky-600">
                                     <img src={soonIcon.animated} className={`-my-2 -ml-1 h-8 w-8 shrink-0 ${iconOutline}`} alt="" />
                                     <span className="truncate">{soonMessages[soonKind]}</span>
