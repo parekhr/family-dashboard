@@ -636,9 +636,11 @@ weather API. This plan describes turning that design into an actual running app.
       where the neighboring day has no band and at the week-row edges (Sun/Sat), and
       square/flush otherwise. Back-to-back or overlapping multi-day events merge into one
       shape — accepted; the badge and day modal tell them apart.
-    - **Holidays**: a colored **ring** around the date. The ring is an `outline-4
-      outline-offset-2` on the date's existing number chip (normal size), so it sits just
-      outside the chip with a small gap; on an event day it outlines the filled accent
+    - **Holidays**: a colored **ring** around the date. The ring is an `outline-3
+      outline-offset-1` on the date's existing number chip (normal size), so it sits just
+      outside the chip with a small gap (it was 4px with a 2px gap, 44px tall in all,
+      which overlapped the ring above or below in a 6-week month's 40px rows; now it's
+      40px and fits); on an event day it outlines the filled accent
       chip, and it scales with the chip on hover. An outline (not a border) takes no
       space, so the number never shifts. Ring color depends on the holiday (e.g.
       Halloween orange), from a **developer-owned list** in code (`holidays.ts`) with a
@@ -715,8 +717,9 @@ weather API. This plan describes turning that design into an actual running app.
       around the 32px number chip), because a holiday ring is 44px tall and rings in
       the same column in consecutive weeks (Dec 24 and Dec 31) need the 4px between
       them; 44px cells were tried and the rings touched. The space comes from around the
-      cells instead: no gap between week rows (`gap-y-0`), a 36px reminder strip
-      (`h-9`), a 28px weekday row (`py-1`), and 8px of padding under the grid (`pb-2`).
+      cells instead: no gap between week rows (`gap-y-0`), a 32px reminder strip
+      (`h-8`, just the height of its chips) with 8px above it (`pt-2`; it was a 36px
+      strip under 16px, trimmed so a 6-week month's rows get about 2px more each), a 28px weekday row (`py-1`), and 8px of padding under the grid (`pb-2`).
       Any change to the header or weather height has to be re-checked against this.
     - **Today**: two light red (`#E5484D`) markers, nothing heavier. The red is its own
       theme color (`--color-today` in `@theme` → `text-today` / `bg-today`), separate
@@ -1768,6 +1771,66 @@ Home Care history, the color theme and the location are edited in the app.
   stays loaded on every page. The Widgets tab notes "Half width, page 2" once there's
   more than one page, so the arrows double as "what's on the main page". This replaces
   the plan's fit limit and overflow warning: nothing is ever blocked or hidden.
+- **Tall weather column — trying it out on the `weather-column-layout` branch (December
+  4, 2026).** Goal: see now, the hours and the whole week at once, with no Hourly /
+  Weekly switch (the user liked a tall design with everything stacked). It needs about
+  700px, so it can't be a 250px row; the page gets a column layout instead. To be
+  reverted (switch back to `main`) if it doesn't feel right on the wall.
+  - **A third widget shape, `tall`**: half the width, the whole page height. Weather is
+    `tall`. In `buildPages()`, a tall widget starts its own page and takes the next (up
+    to two) half widgets in order, stacked on the right, each half the page height
+    (about 360px instead of 400). Widgets before or after it are laid out in rows as
+    before. A page is now `{ kind: 'rows' }` or `{ kind: 'columns', tall, stack }`.
+    Settings notes the shape as "Half width, full height".
+  - **The weather, top to bottom**: the location (tap to change) and the alert pill on
+    one line; now (big animated icon, 72px temperature, condition, H / L, rain soon);
+    the next 24 hours as 86px cards in one row that scrolls sideways (marked
+    `data-scrolls-sideways`, so a swipe there doesn't turn the dashboard's page; the ‹ ›
+    arrows and page dots are gone); then all 7 days as a list filling the rest: day,
+    icon, condition with rain or snow chance (10% or more), low, a bar showing the day's
+    range on the week's scale, high. The Hourly / Weekly switch and the height check
+    (`TALL_HEIGHT`) are gone.
+  - **Swipe hint and colour**: the hourly row fades out at its right edge (and at its
+    left once scrolled; a CSS mask, updated on scroll), so the cut-off card looks
+    deliberate. A mouse drag scrolls it too (pointer events), for testing on a computer;
+    fingers scroll it natively. The widget's background is now the light blue from the
+    tall mockup (`--color-sky: #dde8f3`, class `bg-sky`) instead of grey; the animated
+    rain, snow and wind are drawn on top of it either way.
+  - **Tightened after the first look**: the location had a row to itself above now,
+    which wasted space. It's now a small line under now's condition, high / low and
+    rain soon, and an alert gets a full-width row under now only while there is one.
+  - **Quick stats in the empty corner**: the top right beside now was empty, so it
+    holds four quick stats: **Feels like** (NWS wind chill at 50° or colder with wind
+    over 3 mph, NWS heat index at 80° or warmer, otherwise the temperature), **Wind**
+    ("15 mph NE", or "Calm"), **Humidity**, and the next **Sunset** or **Sunrise**
+    (sunrise before dawn and after dark, sunset during the day). Wind and humidity come
+    from the hourly forecast already downloaded; sunrise and sunset are worked out from
+    the location's latitude and longitude (`src/lib/sunTimes.ts`, the standard almanac
+    sunrise equation, within a minute or two; weather.gov doesn't send them).
+    They sit on a soft card (`bg-white/55`, rounded, a light shadow, like the hourly
+    cards) so they read as their own block instead of running into now.
+  - **Location and alert moved to a top line**: the location went back above now (top
+    left), and an alert now sits beside it instead of getting a full-width row under
+    now. The alert is two lines (its name, then "Tap for details" or "Tap for all N
+    alerts") and only as wide as its name, cut short with "…" if it would reach the
+    stats; the "Starts / Until / Since" timing was dropped from it since it's in the
+    details anyway. The stats sit beside both lines. To fit, now's icon went from 80 to
+    64px, the temperature from `text-7xl` to `text-6xl`, and the condition to `text-lg`.
+  - **Calendar was cut off** stacked evenly with sports (about 330px; a 6-week month
+    needs about 390 even after the next fix). `WidgetDef` got an optional
+    `stackHeight`: stacked beside a tall widget, the calendar's cell is 420px and sports
+    gets the rest (about 300, roughly 1½ game cards before scrolling). The calendar's
+    day cells also went from `p-2` to `px-2 py-1` (48 to 40px a week row), with the
+    multi-day band and today's underline moved up to match.
+  - **Even spacing between widgets**: each widget used to sit in its own 16px padding,
+    so two widgets side by side or stacked were 32px apart, double the screen edge.
+    Now each page has 16px padding with a 16px `gap-4` between widgets (rows and
+    columns alike), and the cells have none. The sizes are the widgets' own now, so the
+    calendar's `stackHeight` is 388 (same calendar as before) and a fixed full-width row
+    is 218px (same band); the freed space goes to sports and to flexible rows.
+  - **Sports header slimmer**: its band went from `py-2` to `py-1` (60 to 52px; the
+    44px arrows and buttons keep their size), so the shorter stacked sports widget
+    shows more of its game cards.
 - **Atomic event edits**: move `editEvent`'s update, link delete and link insert into
   one Postgres function called with `supabase.rpc(...)`, so they save together or not
   at all (see Supabase stage 5's known gap). Saving an event with its people in

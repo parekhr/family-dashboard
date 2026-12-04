@@ -83,7 +83,7 @@ export function SportsWidget() {
                 as the title in the middle between its arrows, and the actions on the right. The
                 court or field only starts below. */}
             <div
-                className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3 py-2 transition-colors duration-300"
+                className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3 py-1 transition-colors duration-300"
                 style={{ backgroundColor: bandColors[league] }}
             >
                 {/* league tabs, styled like the weather's Hourly / Weekly switch */}

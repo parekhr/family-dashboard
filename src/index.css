@@ -35,6 +35,7 @@ body {
   --color-edge: rgb(0 0 0 / 0.25);                             /* class: border-edge (edge on colored buttons) */
   --color-edge-soft: rgb(0 0 0 / 0.1);                         /* class: border-edge-soft (edge on grey and light buttons) */
   --font-sports: 'Bebas Neue', 'Arial Narrow', sans-serif;   /* class: font-sports */
+  --color-sky: #dde8f3;                                        /* class: bg-sky (the weather widget's background) */
   --font-elegant: 'Playfair Display', Georgia, serif;          /* household name fonts: */
   --font-handwritten: 'Caveat', cursive;                       /* font-elegant, font-handwritten, */
   --font-script: 'Dancing Script', cursive;                    /* font-script, font-rounded */

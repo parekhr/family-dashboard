@@ -3,14 +3,19 @@ import { CalendarWidget } from './calendar/CalendarWidget'
 import { WeatherWidget } from './weather/WeatherWidget'
 import { SportsWidget } from './sports/SportsWidget'
 
-export type Shape = 'full' | 'half'
+// full: a 250px band across the page. half: half the width, sharing a row.
+// tall: half the width and the whole page height, with the next half widgets stacked
+// beside it (see buildPages)
+export type Shape = 'full' | 'half' | 'tall'
 export type WidgetId = 'weather' | 'calendar' | 'sports'
 
-export type WidgetDef = { label: string; shape: Shape; component: React.ComponentType }
+// stackHeight: when stacked beside a tall widget, this much of the page's height (the
+// rest goes to the widget stacked with it). Without one, stacked widgets share evenly.
+export type WidgetDef = { label: string; shape: Shape; component: React.ComponentType; stackHeight?: number }
 
 export const registry: Record<WidgetId, WidgetDef> = {
-  weather: { label: 'Weather', shape: 'full', component: WeatherWidget },
-  calendar: { label: 'Calendar', shape: 'half', component: CalendarWidget },
+  weather: { label: 'Weather', shape: 'tall', component: WeatherWidget },
+  calendar: { label: 'Calendar', shape: 'half', component: CalendarWidget, stackHeight: 388 },   // a 6-week month needs about 388
   sports: { label: 'Sports', shape: 'half', component: SportsWidget },
 }
 
@@ -57,37 +62,76 @@ export function buildRows(
 // The screen is 800px; the header takes 80, leaving this much for widget rows per page
 export const PAGE_HEIGHT = 720
 
-// The least height a row can have and still look right. A full-width row (Weather) is a
-// 250px band; a half-width row needs about 400 for a month of calendar or a few game cards.
-const ROW_MIN_HEIGHT: Record<Shape, number> = { full: 250, half: 400 }
+// The least height a row can have and still look right. A full-width row is a 250px
+// band; a half-width row needs about 400 for a month of calendar or a few game cards.
+const ROW_MIN_HEIGHT: Record<Exclude<Shape, 'tall'>, number> = { full: 250, half: 400 }
 
-// Splits the rows into pages, in order: a row that wouldn't fit on the current page
-// starts the next one. So Weather plus one row of half-width widgets fill page 1, and
-// anything after that goes on page 2 (and so on), instead of everything being squeezed.
-// Each page then stretches its rows to fill the screen, as a single page always did.
-export function buildPages(rows: WidgetId[][]): WidgetId[][][] {
-  const pages: WidgetId[][][] = []
+// How many half widgets stack beside a tall one (each gets half the page height)
+const STACK_SIZE = 2
+
+// A page is either rows (stretched to fill the screen), or columns: a tall widget down
+// the left and up to two half widgets stacked on the right
+export type Page =
+  | { kind: 'rows'; rows: WidgetId[][] }
+  | { kind: 'columns'; tall: WidgetId; stack: WidgetId[] }
+
+// Splits rows into pages, in order: a row that wouldn't fit on the current page starts
+// the next one, instead of everything being squeezed
+function pagesOfRows(rows: WidgetId[][]): Page[] {
+  const pages: Page[] = []
   let page: WidgetId[][] = []
   let used = 0
   for (const row of rows) {
-    const height = ROW_MIN_HEIGHT[registry[row[0]].shape]
+    const height = ROW_MIN_HEIGHT[registry[row[0]].shape as Exclude<Shape, 'tall'>]
     if (page.length > 0 && used + height > PAGE_HEIGHT) {
-      pages.push(page)
+      pages.push({ kind: 'rows', rows: page })
       page = []
       used = 0
     }
     page.push(row)
     used += height
   }
-  if (page.length > 0) pages.push(page)
+  if (page.length > 0) pages.push({ kind: 'rows', rows: page })
   return pages
+}
+
+// Lays the widgets that are on out into pages, in the household's order. A tall widget
+// starts a page of its own and takes the next (up to two) half widgets beside it; the
+// widgets before and after it are laid out in rows as usual.
+export function buildPages(onWidgets: WidgetId[]): Page[] {
+  const pages: Page[] = []
+  let pending: WidgetId[] = []   // widgets waiting to be laid out in rows
+  const flush = () => {
+    pages.push(...pagesOfRows(buildRows(pending, registry)))
+    pending = []
+  }
+  for (let i = 0; i < onWidgets.length; i++) {
+    const id = onWidgets[i]
+    if (registry[id].shape !== 'tall') {
+      pending.push(id)
+      continue
+    }
+    flush()
+    const stack: WidgetId[] = []
+    while (stack.length < STACK_SIZE && i + 1 < onWidgets.length && registry[onWidgets[i + 1]].shape === 'half') {
+      stack.push(onWidgets[++i])
+    }
+    pages.push({ kind: 'columns', tall: id, stack })
+  }
+  flush()
+  return pages
+}
+
+// Every widget on a page, for finding which page a widget is on
+export function widgetsOn(page: Page): WidgetId[] {
+  return page.kind === 'rows' ? page.rows.flat() : [page.tall, ...page.stack]
 }
 
 // Which page (1, 2, ...) each widget that's on lands on, for the note in Settings
 export function pageOf(onWidgets: WidgetId[]): Partial<Record<WidgetId, number>> {
   const result: Partial<Record<WidgetId, number>> = {}
-  buildPages(buildRows(onWidgets, registry)).forEach((page, index) => {
-    for (const row of page) for (const id of row) result[id] = index + 1
+  buildPages(onWidgets).forEach((page, index) => {
+    for (const id of widgetsOn(page)) result[id] = index + 1
   })
   return result
 }

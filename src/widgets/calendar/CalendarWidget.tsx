@@ -122,14 +122,14 @@ export function CalendarWidget() {
                 >+ Add Event
                 </button>
             </div>
-            <div className={`relative flex flex-col flex-1 min-h-0 px-4 pt-4 pb-2 ${seasonalTheme.background}`}>
+            <div className={`relative flex flex-col flex-1 min-h-0 px-4 pt-2 pb-2 ${seasonalTheme.background}`}>
                 {seasonalTheme.watermarks.map((watermark, index) => {
                     const Icon = watermark.icon
                     return (
                         <Icon key={index} className={`absolute pointer-events-none ${watermark.className}`} />
                     )
                 })}
-                <div className="flex items-center gap-2 h-9 shrink-0 justify-center">
+                <div className="flex items-center gap-2 h-8 shrink-0 justify-center">
                     {error ? (
                         <span className="text-sm text-muted">Couldn't load events.</span>
                     ) : anyReminders ? (
@@ -186,17 +186,17 @@ export function CalendarWidget() {
                         const holiday = day.inMonth ? checkHoliday(day.iso) : undefined
                         const isClickable = hasEvent || holiday
                         return (
-                            <div key={day.iso} className={`p-2 text-center font-bold relative ${day.inMonth ? '' : 'text-muted'} ${isClickable ? 'group cursor-pointer' : ''}`} onClick={() => { if (isClickable) setSelectedDay(day.iso) }}>
+                            <div key={day.iso} className={`px-2 py-1 text-center font-bold relative ${day.inMonth ? '' : 'text-muted'} ${isClickable ? 'group cursor-pointer' : ''}`} onClick={() => { if (isClickable) setSelectedDay(day.iso) }}>
                                 {hasMultiDayEvent && (
-                                    <span className={`absolute inset-x-0 top-1 h-10 bg-primary/20 ${roundLeft ? 'rounded-l-full' : ''} ${roundRight ? 'rounded-r-full' : ''}`}></span>
+                                    <span className={`absolute inset-x-0 top-0 h-10 bg-primary/20 ${roundLeft ? 'rounded-l-full' : ''} ${roundRight ? 'rounded-r-full' : ''}`}></span>
                                 )}
                                 <span
-                                    className={`relative inline-flex items-center justify-center w-8 h-8 rounded-lg transition-transform group-hover:scale-112 group-active:scale-95 tabular-nums ${hasSingleDayEvent ? 'bg-primary text-card' : ''} ${holiday ? 'outline-4 outline-offset-2' : ''}`}
+                                    className={`relative inline-flex items-center justify-center w-8 h-8 rounded-lg transition-transform group-hover:scale-112 group-active:scale-95 tabular-nums ${hasSingleDayEvent ? 'bg-primary text-card' : ''} ${holiday ? 'outline-3 outline-offset-1' : ''}`}
                                     style={holiday ? { outlineColor: holiday.color ?? '#6B7B8C' } : undefined}>
                                     {Number(day.iso.slice(-2))}
                                 </span>
                                 {day.iso === todayISO && day.inMonth && (
-                                    <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 w-6 h-1 rounded-full bg-today"></span>
+                                    <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-6 h-1 rounded-full bg-today"></span>
                                 )}
                                 {showBadge && (
                                     <span className="absolute top-[-0.25rem] right-[0.5rem] inline-flex items-center justify-center w-5 h-5 rounded-full bg-badge text-card text-xs">{cellEvents.length}</span>

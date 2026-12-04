@@ -23,6 +23,10 @@ export type CurrentWeather = {
     high?: number
     low: number
     isDaytime: boolean
+    feelsLike: number
+    windSpeed: number        // mph
+    windDirection: string    // "NE"
+    humidity?: number        // %
 }
 
 export type DayForecast = {
@@ -113,6 +117,23 @@ function rememberTodaysHigh(place: string, high: number | undefined): number | u
     }
 }
 
+// What it feels like outside, using the National Weather Service's own formulas: wind chill
+// when it's 50° or colder with some wind, the heat index when it's 80° or warmer, and
+// otherwise just the temperature
+function getFeelsLike(temperature: number, windSpeed: number, humidity: number | undefined): number {
+    if (temperature <= 50 && windSpeed > 3) {
+        const wind = windSpeed ** 0.16
+        return Math.round(35.74 + 0.6215 * temperature - 35.75 * wind + 0.4275 * temperature * wind)
+    }
+    if (temperature >= 80 && humidity !== undefined) {
+        const t = temperature
+        const rh = humidity
+        return Math.round(-42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh - 0.00683783 * t * t
+            - 0.05481717 * rh * rh + 0.00122874 * t * t * rh + 0.00085282 * t * rh * rh - 0.00000199 * t * t * rh * rh)
+    }
+    return temperature
+}
+
 function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResponse, alerts: AlertsResponse, place: string): WeatherData {
     const isToday = (time: string) => toISO(new Date(time)) === getTodayISO()
     // NWS updates the hourly forecast about once an hour and caches it, so the first
@@ -122,6 +143,9 @@ function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResp
     const hourly = upcomingHours.length > 0 ? upcomingHours : allHours
     const now = hourly[0]
     const periods = forecast.properties.periods
+    // the hourly forecast gives wind as "16 mph" (sometimes "10 to 15 mph"; the first number is used)
+    const windSpeed = Number(now.windSpeed.match(/\d+/)?.[0] ?? 0)
+    const humidity = now.relativeHumidity?.value ?? undefined
 
     return {
         current: {
@@ -130,6 +154,10 @@ function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResp
             high: rememberTodaysHigh(place, periods.find(period => period.isDaytime && isToday(period.startTime))?.temperature),
             low: periods.find(period => !period.isDaytime)?.temperature ?? now.temperature,
             isDaytime: now.isDaytime,
+            feelsLike: getFeelsLike(now.temperature, windSpeed, humidity),
+            windSpeed,
+            windDirection: now.windDirection,
+            humidity,
         },
         days: periods.filter(period => period.isDaytime).map((period) => {
             const date = new Date(period.startTime)

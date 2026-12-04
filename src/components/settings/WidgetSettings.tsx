@@ -7,6 +7,8 @@ type WidgetSettingsProps = {
     onChange: (widgets: WidgetChoices) => void
 }
 
+const shapeNotes = { full: 'Full width', half: 'Half width', tall: 'Half width, full height' }
+
 const arrowClass = 'flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink enabled:hover:bg-muted/10 enabled:active:bg-muted/15 disabled:cursor-default disabled:opacity-25'
 
 // The Widgets tab. Every widget keeps its row whether it's on or off: the switch only
@@ -55,7 +57,7 @@ export function WidgetSettings({ widgets, onChange }: WidgetSettingsProps) {
                 const def = registry[id]
                 const on = !hidden.includes(id)
                 const warning = warningId === id
-                const width = def.shape === 'full' ? 'Full width' : 'Half width'
+                const width = shapeNotes[def.shape]
                 const page = pages[id]
                 const note = warning ? 'Keep at least one widget on' : pageCount > 1 && page ? `${width}, page ${page}` : width
 
