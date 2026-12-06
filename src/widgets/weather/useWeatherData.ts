@@ -4,7 +4,7 @@ import alertsMock from './mock/alertsSevere.json'
 import { useEffect, useState } from 'react'
 import { type Location } from '../../hooks/useHouseholdData'
 import { getTodayISO, toISO } from '../../lib/dates'
-import { precipNext24Hours, type GridData, type PrecipAmount } from './precipAmount'
+import { snowNext24Hours, type GridData } from './snowAmount'
 
 type ForecastResponse = typeof forecastMock
 type HourlyResponse = typeof hourlyMock
@@ -61,7 +61,7 @@ export type WeatherData = {
     days: DayForecast[]
     hours: HourForecast[]
     alerts: WeatherAlert[]
-    precip?: PrecipAmount   // snow or rain expected in the next 24 hours, if there's a real amount
+    snowInches?: number   // snow expected in the next 24 hours, if there's a real amount
 }
 
 const severityRank = {
@@ -89,7 +89,7 @@ async function fetchWeather(latitude: number, longitude: number) {
     const point = `${latitude},${longitude}`
     const points = await fetchJson(`https://api.weather.gov/points/${point}`)
 
-    // the gridpoint data is only for the snow / rain amounts, so if it fails the rest of
+    // the gridpoint data is only for the snow amount, so if it fails the rest of
     // the weather still shows, just without an amount
     const [forecast, forecastHourly, alerts, grid] = await Promise.all([
         fetchJson(points.properties.forecast),
@@ -198,7 +198,7 @@ function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResp
                 instruction: feature.properties.instruction ?? undefined,
             }
         }).sort((a, b) => severityRank[b.severity] - severityRank[a.severity]),
-        precip: precipNext24Hours(grid, new Date()),
+        snowInches: snowNext24Hours(grid, new Date()),
     }
 }
 

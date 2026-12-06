@@ -1809,17 +1809,16 @@ Home Care history, the color theme and the location are edited in the app.
     sunrise equation, within a minute or two; weather.gov doesn't send them).
     They sit on a soft card (`bg-white/55`, rounded, a light shadow, like the hourly
     cards) so they read as their own block instead of running into now.
-  - **Snow / rain amount under now**: under the high / low, "❄ 14 inches next 24 hrs"
-    (or "💧 0.4 inches") when NWS expects a real amount, in place of the "Chance of …
-    soon" line (which still shows when there's no amount but something is about to
-    start). The amounts come from the NWS gridpoint data (`forecastGridData` from the
-    points lookup, one more request; if it fails the weather still shows, without an
-    amount): `snowfallAmount` and `quantitativePrecipitation`, in mm over stretches of
-    time, totalled over the next 24 hours with partly-covered stretches counted in
-    proportion (`precipAmount.ts`). Snow shows from ½ inch, in whole inches ("1 inch",
-    "18 inches") or, from 24 inches, feet to the half ("2½ feet"); rain from 0.1 inch, to
-    a tenth. Rain is only shown when there's no snow to speak of (under 0.1 inch), because
-    the rain total counts melted snow too.
+  - **Snow amount under now**: under the high / low, "❄ 14 inches next 24 hrs" when
+    NWS expects a real amount of snow, in place of the "Chance of … soon" line (which
+    still shows when there's no amount but rain or snow is about to start). The amount
+    comes from the NWS gridpoint data (`forecastGridData` from the points lookup, one
+    more request; if it fails the weather still shows, without an amount):
+    `snowfallAmount`, in mm over stretches of time, totalled over the next 24 hours with
+    partly-covered stretches counted in proportion (`snowAmount.ts`). It shows from ½
+    inch, in whole inches ("1 inch", "18 inches") or, from 24 inches, feet to the half
+    ("2½ feet"). Rain amounts were tried and dropped: rain totals around here are rarely
+    big enough to be worth a line, and snow is the amount that changes plans.
   - **Location and alert moved to a top line**: the location went back above now (top
     left), and an alert now sits beside it instead of getting a full-width row under
     now. The alert is two lines (its name, then "Tap for details" or "Tap for all N

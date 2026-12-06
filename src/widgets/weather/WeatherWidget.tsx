@@ -12,7 +12,7 @@ import { useHouseholdData, type Location } from '../../hooks/useHouseholdData'
 import { LocationPicker } from './LocationPicker'
 import { supabase } from '../../lib/supabaseClient'
 import { nextSunEvent } from '../../lib/sunTimes'
-import { formatAmount } from './precipAmount'
+import { formatSnow } from './snowAmount'
 
 const timeOfDayTints = {
     Morning: '#FCE4A0',
@@ -205,14 +205,12 @@ export function WeatherWidget() {
                             <span className="text-sm font-semibold text-muted">
                                 {weather.current.high !== undefined && `H ${weather.current.high}°  `}L {weather.current.low}°
                             </span>
-                            {/* how much snow or rain is coming, when there's a real amount; otherwise a
-                                heads-up when some is about to start */}
-                            {weather.precip ? (
+                            {/* how much snow is coming, when there's a real amount; otherwise a
+                                heads-up when rain or snow is about to start */}
+                            {weather.snowInches ? (
                                 <span className="flex max-w-full items-center gap-1 text-sm font-semibold text-sky-600">
-                                    {weather.precip.kind === 'snow'
-                                        ? <Snowflake className="h-3.5 w-3.5 shrink-0" />
-                                        : <Droplet className="h-3.5 w-3.5 shrink-0" fill="currentColor" />}
-                                    <span className="truncate"><span className="text-base font-bold">{formatAmount(weather.precip)}</span> next 24 hrs</span>
+                                    <Snowflake className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="truncate"><span className="text-base font-bold">{formatSnow(weather.snowInches)}</span> next 24 hrs</span>
                                 </span>
                             ) : precipSoon && (
                                 <span className="flex max-w-full items-center gap-1 text-sm font-bold text-sky-600">
