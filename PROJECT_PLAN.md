@@ -1809,6 +1809,10 @@ Home Care history, the color theme and the location are edited in the app.
     sunrise equation, within a minute or two; weather.gov doesn't send them).
     They sit on a soft card (`bg-white/55`, rounded, a light shadow, like the hourly
     cards) so they read as their own block instead of running into now.
+    Later cut to just **Feels like** and **Wind**: with four the card was as tall as
+    both top lines and squeezed the alert. Humidity is still read, but only for the heat
+    index, and `sunTimes.ts` was deleted (it's in git history if sunrise / sunset comes
+    back).
   - **Snow amount under now**: under the high / low, "❄ 14 inches next 24 hrs" when
     NWS expects a real amount of snow, in place of the "Chance of … soon" line (which
     still shows when there's no amount but rain or snow is about to start). The amount
@@ -1826,6 +1830,10 @@ Home Care history, the color theme and the location are edited in the app.
     stats; the "Starts / Until / Since" timing was dropped from it since it's in the
     details anyway. The stats sit beside both lines. To fit, now's icon went from 80 to
     64px, the temperature from `text-7xl` to `text-6xl`, and the condition to `text-lg`.
+    Then the top line was widened to the whole widget, with the alert centred on it (a
+    `1fr auto 1fr` grid, like the calendar header, so it's centred on the widget rather
+    than on what's left after the location), up to 300px before "…". The two-stat card
+    moved down beside now, out of the alert's way.
   - **Calendar was cut off** stacked evenly with sports (about 330px; a 6-week month
     needs about 390 even after the next fix). `WidgetDef` got an optional
     `stackHeight`: stacked beside a tall widget, the calendar's cell is 420px and sports

@@ -11,7 +11,6 @@ import { getBackgroundKind, WeatherBackground } from './WeatherBackground'
 import { useHouseholdData, type Location } from '../../hooks/useHouseholdData'
 import { LocationPicker } from './LocationPicker'
 import { supabase } from '../../lib/supabaseClient'
-import { nextSunEvent } from '../../lib/sunTimes'
 import { formatSnow } from './snowAmount'
 
 const timeOfDayTints = {
@@ -128,13 +127,10 @@ export function WeatherWidget() {
     const precipSoon = weather.hours[0].rainChance >= 30 || weather.hours[1].rainChance >= 30
     const activeAlerts = weather.alerts.filter(alert => isAlertActive(alert, now))
     const topAlert = activeAlerts[0]
-    const sun = location ? nextSunEvent(now, location.latitude, location.longitude) : undefined
-    const { feelsLike, windSpeed, humidity } = weather.current
+    const { feelsLike, windSpeed } = weather.current
     const stats = [
         { label: 'Feels like', value: `${feelsLike}°` },
         { label: 'Wind', value: windSpeed === 0 ? 'Calm' : `${windSpeed} mph` },
-        { label: 'Humidity', value: humidity !== undefined ? `${Math.round(humidity)}%` : '–' },
-        { label: sun?.kind ?? 'Sunset', value: sun ? sun.time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '–' },
     ]
 
     // The week's range, so every day's bar is drawn on the same scale (coldest low at the
@@ -162,42 +158,46 @@ export function WeatherWidget() {
                 />
             )}
 
-            {/* The top: the location (tap to change it) and, while there is one, the alert along
-                the first line, then now (a big icon and temperature, with the condition, high / low
-                and any rain coming soon beside it). The quick stats sit in the corner beside both. */}
-            <div className="relative flex shrink-0 items-center gap-4">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex min-w-0 items-center gap-3">
+            {/* The top: a first line across the whole widget with the location (tap to change it)
+                on the left and, while there is one, the alert centred; then now (a big icon and
+                temperature, with the condition, high / low and any snow or rain coming beside it)
+                with the quick stats on its right. */}
+            <div className="relative flex shrink-0 flex-col gap-1">
+                {/* three columns so the alert sits in the middle of the widget, not just the middle
+                    of what's left after the location */}
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                    <button
+                        className="-ml-1.5 flex cursor-pointer items-center gap-1 justify-self-start rounded-full px-1.5 py-0.5 text-sm font-semibold hover:bg-muted/15"
+                        onClick={() => setShowLocationPicker(true)}
+                    >
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                        <span className="max-w-[160px] truncate">{location?.name}</span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" />
+                    </button>
+                    {topAlert && (
+                        // Only as wide as its name, up to 300px (the most that still leaves it
+                        // centred beside the location; a longer one is cut short with "…", and the
+                        // full name and its timing are in the details). Raised like the pop-up
+                        // buttons, with a warning sign and "Tap for details" ("Tap for all 2 alerts"
+                        // when there are more) in a darker shade of the alert colour, so it reads as
+                        // something to tap rather than a label.
                         <button
-                            className="-ml-1.5 flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-sm font-semibold hover:bg-muted/15"
-                            onClick={() => setShowLocationPicker(true)}
+                            className={`flex h-12 min-w-0 max-w-[300px] cursor-pointer flex-col items-center justify-center rounded-2xl px-3.5 hover:brightness-95 ${raisedEdgeClass}`}
+                            style={{ backgroundColor: `color-mix(in srgb, ${severityColors[topAlert.severity]} 75%, white)` }}
+                            onClick={() => setShowAlertsModal(true)}
                         >
-                            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
-                            <span className="max-w-[160px] truncate">{location?.name}</span>
-                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" />
+                            <span className="flex max-w-full items-center gap-1.5 text-sm font-bold leading-tight">
+                                <TriangleAlert className="h-4 w-4 shrink-0 text-ink/70" />
+                                <span className="truncate">{topAlert.title}</span>
+                            </span>
+                            <span className="text-[11px] font-bold leading-tight" style={{ color: `color-mix(in srgb, ${severityColors[topAlert.severity]} 35%, black)` }}>
+                                {activeAlerts.length > 1 ? `Tap for all ${activeAlerts.length} alerts` : 'Tap for details'}
+                            </span>
                         </button>
-                        {topAlert && (
-                            // Only as wide as its name (a long one is cut short with "…"; the full
-                            // name and its timing are in the details). Raised like the pop-up buttons,
-                            // with a warning sign and "Tap for details" ("Tap for all 2 alerts" when
-                            // there are more) in a darker shade of the alert colour, so it reads as
-                            // something to tap rather than a label.
-                            <button
-                                className={`flex h-12 min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-3.5 hover:brightness-95 ${raisedEdgeClass}`}
-                                style={{ backgroundColor: `color-mix(in srgb, ${severityColors[topAlert.severity]} 75%, white)` }}
-                                onClick={() => setShowAlertsModal(true)}
-                            >
-                                <span className="flex max-w-full items-center gap-1.5 text-sm font-bold leading-tight">
-                                    <TriangleAlert className="h-4 w-4 shrink-0 text-ink/70" />
-                                    <span className="truncate">{topAlert.title}</span>
-                                </span>
-                                <span className="text-[11px] font-bold leading-tight" style={{ color: `color-mix(in srgb, ${severityColors[topAlert.severity]} 35%, black)` }}>
-                                    {activeAlerts.length > 1 ? `Tap for all ${activeAlerts.length} alerts` : 'Tap for details'}
-                                </span>
-                            </button>
-                        )}
-                    </div>
-                    <div className="flex min-w-0 items-center gap-3">
+                    )}
+                </div>
+                <div className="flex items-center gap-4">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                         <img src={nowIcon.animated} className={`h-16 w-16 shrink-0 ${nowIcon.outline ? iconOutline : ''}`} alt="" />
                         <span className="text-6xl font-bold leading-none tabular-nums">{weather.current.temperature}°</span>
                         <div className="flex min-w-0 flex-col items-start gap-0.5 leading-tight">
@@ -220,18 +220,17 @@ export function WeatherWidget() {
                             )}
                         </div>
                     </div>
-                </div>
 
-                {/* quick stats: feels like (wind chill / heat index), wind, humidity, and the next
-                    sunset or sunrise, on a soft card like the hourly ones so they read as their own
-                    block rather than more of now */}
-                <div className="grid w-[206px] shrink-0 grid-cols-2 gap-x-3 gap-y-2 rounded-2xl bg-white/55 px-3 py-2.5 shadow-sm">
-                    {stats.map(stat => (
-                        <div key={stat.label} className="flex min-w-0 flex-col">
-                            <span className="text-[11px] font-bold uppercase tracking-wide text-muted">{stat.label}</span>
-                            <span className="truncate text-lg font-bold leading-tight tabular-nums">{stat.value}</span>
-                        </div>
-                    ))}
+                    {/* quick stats: feels like (wind chill / heat index) and wind, on a soft card
+                        like the hourly ones so they read as their own block rather than more of now */}
+                    <div className="grid w-[206px] shrink-0 grid-cols-2 gap-x-3 rounded-2xl bg-white/55 px-3 py-2.5 shadow-sm">
+                        {stats.map(stat => (
+                            <div key={stat.label} className="flex min-w-0 flex-col">
+                                <span className="text-[11px] font-bold uppercase tracking-wide text-muted">{stat.label}</span>
+                                <span className="truncate text-lg font-bold leading-tight tabular-nums">{stat.value}</span>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
 

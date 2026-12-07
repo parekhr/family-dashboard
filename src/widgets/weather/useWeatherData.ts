@@ -26,7 +26,6 @@ export type CurrentWeather = {
     isDaytime: boolean
     feelsLike: number
     windSpeed: number        // mph
-    humidity?: number        // %
 }
 
 export type DayForecast = {
@@ -149,7 +148,7 @@ function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResp
     const periods = forecast.properties.periods
     // the hourly forecast gives wind as "16 mph" (sometimes "10 to 15 mph"; the first number is used)
     const windSpeed = Number(now.windSpeed.match(/\d+/)?.[0] ?? 0)
-    const humidity = now.relativeHumidity?.value ?? undefined
+    const humidity = now.relativeHumidity?.value ?? undefined   // only for the heat index
 
     return {
         current: {
@@ -160,7 +159,6 @@ function buildWeatherData(forecast: ForecastResponse, forecastHourly: HourlyResp
             isDaytime: now.isDaytime,
             feelsLike: getFeelsLike(now.temperature, windSpeed, humidity),
             windSpeed,
-            humidity,
         },
         days: periods.filter(period => period.isDaytime).map((period) => {
             const date = new Date(period.startTime)
