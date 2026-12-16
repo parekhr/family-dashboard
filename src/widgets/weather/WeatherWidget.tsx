@@ -124,7 +124,11 @@ export function WeatherWidget() {
     const soonText = `${weather.hours[0].condition} ${weather.hours[1].condition}`.toLowerCase()
     const soonKind = soonText.includes('thunder') ? 'thunder' : soonText.includes('snow') ? 'snow' : 'rain'
     const soonIcon = getWeatherIcon(soonKind, true)
-    const precipSoon = weather.hours[0].rainChance >= 30 || weather.hours[1].rainChance >= 30
+    // "Chance of rain soon" only when it isn't already doing that now (raining with more rain
+    // coming says nothing the condition doesn't); a change, like snow coming during rain, still shows
+    const nowText = weather.current.condition.toLowerCase()
+    const alreadyHappening = soonKind === 'rain' ? /rain|shower|drizzle/.test(nowText) : nowText.includes(soonKind)
+    const precipSoon = (weather.hours[0].rainChance >= 30 || weather.hours[1].rainChance >= 30) && !alreadyHappening
     const activeAlerts = weather.alerts.filter(alert => isAlertActive(alert, now))
     const topAlert = activeAlerts[0]
     const { feelsLike, windSpeed } = weather.current
@@ -201,7 +205,9 @@ export function WeatherWidget() {
                         <img src={nowIcon.animated} className={`h-16 w-16 shrink-0 ${nowIcon.outline ? iconOutline : ''}`} alt="" />
                         <span className="text-6xl font-bold leading-none tabular-nums">{weather.current.temperature}°</span>
                         <div className="flex min-w-0 flex-col items-start gap-0.5 leading-tight">
-                            <span className="max-w-full truncate text-lg font-semibold text-primary">{weather.current.condition}</span>
+                            {/* trimmed like the hourly cards ("Chance Light Rain" → "Light Rain"), and
+                                allowed a second line rather than cut short with "…" */}
+                            <span className="line-clamp-2 max-w-full text-lg font-semibold text-primary">{shortCondition(weather.current.condition)}</span>
                             <span className="text-sm font-semibold text-muted">
                                 {weather.current.high !== undefined && `H ${weather.current.high}°  `}L {weather.current.low}°
                             </span>
@@ -222,12 +228,14 @@ export function WeatherWidget() {
                     </div>
 
                     {/* quick stats: feels like (wind chill / heat index) and wind, on a soft card
-                        like the hourly ones so they read as their own block rather than more of now */}
-                    <div className="grid w-[206px] shrink-0 grid-cols-2 gap-x-3 rounded-2xl bg-white/55 px-3 py-2.5 shadow-sm">
+                        like the hourly ones so they read as their own block rather than more of now.
+                        Only as wide as it needs, leaving the rest to the condition; the wind column
+                        has a floor so "Calm" and "30 mph" don't make the row jiggle. */}
+                    <div className="grid shrink-0 grid-cols-[auto_minmax(4.5rem,auto)] gap-x-5 rounded-2xl bg-white/55 px-3 py-2.5 shadow-sm">
                         {stats.map(stat => (
                             <div key={stat.label} className="flex min-w-0 flex-col">
                                 <span className="text-[11px] font-bold uppercase tracking-wide text-muted">{stat.label}</span>
-                                <span className="truncate text-lg font-bold leading-tight tabular-nums">{stat.value}</span>
+                                <span className="whitespace-nowrap text-lg font-bold leading-tight tabular-nums">{stat.value}</span>
                             </div>
                         ))}
                     </div>

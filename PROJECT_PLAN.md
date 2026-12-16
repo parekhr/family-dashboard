@@ -1834,6 +1834,14 @@ Home Care history, the color theme and the location are edited in the app.
     `1fr auto 1fr` grid, like the calendar header, so it's centred on the widget rather
     than on what's left after the location), up to 300px before "…". The two-stat card
     moved down beside now, out of the alert's way.
+  - **Now's condition cut short, and a redundant "soon" line**: the condition is NWS's
+    raw hourly text, often "Chance Light Rain" or "Light Rain Likely", so it got "…". It
+    now goes through `shortCondition` like the hourly cards and week list, may wrap to
+    a second line (`line-clamp-2`) instead of being cut, and the stats card is only as
+    wide as its two stats (it was a fixed 206px from when it had four). "Chance of rain
+    soon" also showed under "Light Rain" while it was already raining; it's now hidden
+    when the condition already shows that kind (rain / showers / drizzle, snow, or
+    thunder), but still shows a change, like snow coming during rain.
   - **Calendar was cut off** stacked evenly with sports (about 330px; a 6-week month
     needs about 390 even after the next fix). `WidgetDef` got an optional
     `stackHeight`: stacked beside a tall widget, the calendar's cell is 420px and sports
